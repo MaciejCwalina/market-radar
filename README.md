@@ -1,6 +1,7 @@
 # market-radar
 
 Live crypto market analytics on a real big data stack. C# + SQL. The JVM engines (Flink, Trino, Spark) are used through SQL only.
+All code is written by hand; Claude explains, reviews and helps debug.
 
 ## End goal: whale and anomaly radar
 
