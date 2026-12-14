@@ -1,0 +1,11 @@
+# .NET build output
+bin/
+obj/
+
+# Local data (Redpanda, MinIO, downloads, samples)
+data/
+
+# IDE per-user state (Rider, Visual Studio)
+.idea/
+*.user
+*.DotSettings.user

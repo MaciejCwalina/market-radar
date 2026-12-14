@@ -1,0 +1,73 @@
+# Local Kafka (Redpanda) for the pipeline.
+#   docker compose up -d      start
+#   docker compose down       stop (data stays in ./data/redpanda)
+#
+# From the host:        localhost:19092   (collector, consumers)
+# From other containers: redpanda:9092
+# Schema Registry:      http://localhost:18081 (host), http://redpanda:8081 (containers)
+# Web UI:               http://localhost:8080
+
+name: market-radar
+
+services:
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:v26.3.2
+    command:
+      - redpanda
+      - start
+      # Single node for development: relaxed fsync, no CPU pinning, shares the machine.
+      - --mode dev-container
+      - --smp 1
+      - --memory 1G
+      - --kafka-addr internal://0.0.0.0:9092,external://0.0.0.0:19092
+      # The address clients are told to use; must match how each client reaches the broker.
+      - --advertise-kafka-addr internal://redpanda:9092,external://localhost:19092
+      - --rpc-addr redpanda:33145
+      - --advertise-rpc-addr redpanda:33145
+      # Built-in Schema Registry (Confluent-compatible API).
+      - --schema-registry-addr internal://0.0.0.0:8081,external://0.0.0.0:18081
+      - --default-log-level=warn
+    ports:
+      - "19092:19092"   # Kafka API
+      - "18081:18081"   # Schema Registry
+      - "19644:9644"    # Admin API
+    volumes:
+      # Owned by uid 101 (the redpanda user in the image).
+      - ./data/redpanda:/var/lib/redpanda/data
+    mem_limit: 1536m
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health | grep -E 'Healthy:.+true'"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Creates the topics once Redpanda is healthy, then exits.
+  redpanda-init:
+    image: docker.redpanda.com/redpandadata/redpanda:v26.3.2
+    depends_on:
+      redpanda:
+        condition: service_healthy
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        set -e
+        # trades: raw Binance trades, keyed by symbol. 3 days retention (259200000 ms).
+        if ! rpk topic list -X brokers=redpanda:9092 | grep -q '^trades '; then
+          rpk topic create trades -X brokers=redpanda:9092 --partitions 3 --topic-config retention.ms=259200000
+        fi
+        rpk topic list -X brokers=redpanda:9092
+    mem_limit: 256m
+    restart: "no"
+
+  console:
+    image: docker.redpanda.com/redpandadata/console:v3.15.0
+    depends_on:
+      redpanda:
+        condition: service_healthy
+    environment:
+      KAFKA_BROKERS: redpanda:9092
+      SCHEMAREGISTRY_ENABLED: "true"
+      SCHEMAREGISTRY_URLS: http://redpanda:8081
+    ports:
+      - "8080:8080"
+    mem_limit: 512m

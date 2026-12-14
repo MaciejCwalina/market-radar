@@ -1,0 +1,19 @@
+// F5 builds and debugs the collector with netcoredbg.
+[
+  {
+    "label": "Collector",
+    "adapter": "netcoredbg",
+    "request": "launch",
+    "build": {
+      "command": "dotnet",
+      "args": ["build", "src/MarketRadar.Collector"],
+      "cwd": "$ZED_WORKTREE_ROOT"
+    },
+    "program": "$ZED_WORKTREE_ROOT/src/MarketRadar.Collector/bin/Debug/net10.0/MarketRadar.Collector.dll",
+    // Project folder = content root, so appsettings.json is found.
+    "cwd": "$ZED_WORKTREE_ROOT/src/MarketRadar.Collector",
+    // What launchSettings.json sets for `dotnet run`; the debugger doesn't read that file.
+    "env": { "DOTNET_ENVIRONMENT": "Development" },
+    "justMyCode": true
+  }
+]

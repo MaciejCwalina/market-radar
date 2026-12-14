@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MarketRadar.Candles/MarketRadar.Candles.csproj" />
+    <Project Path="src/MarketRadar.Collector/MarketRadar.Collector.csproj" />
+    <Project Path="src/MarketRadar.Contracts/MarketRadar.Contracts.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MarketRadar.Candles.Tests/MarketRadar.Candles.Tests.csproj" />
+    <Project Path="tests/MarketRadar.Collector.Tests/MarketRadar.Collector.Tests.csproj" />
+  </Folder>
+</Solution>

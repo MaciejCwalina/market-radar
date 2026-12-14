@@ -1,0 +1,97 @@
+# Code style for the whole solution. Rider, `dotnet format` and Zed's C# server read this.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{json,yml,yaml,csproj,slnx,props,targets,xml}]
+indent_size = 2
+
+[*.cs]
+max_line_length = 160
+
+# Namespaces and braces
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_new_line_before_open_brace = all
+csharp_new_line_before_else = true
+csharp_new_line_before_catch = true
+csharp_new_line_before_finally = true
+
+# No space between a control-flow keyword and its parenthesis: `if(`, `while(`, `foreach(`
+csharp_space_after_keywords_in_control_flow_statements = false
+
+# Null checks as `x is null` / `x is not null`
+dotnet_style_prefer_is_null_check_over_reference_equality_method = true:suggestion
+csharp_style_prefer_null_check_over_type_check = true:suggestion
+csharp_style_prefer_not_pattern = true:suggestion
+
+# Always qualify members with `this.`
+dotnet_style_qualification_for_field = true:warning
+dotnet_style_qualification_for_property = true:warning
+dotnet_style_qualification_for_method = true:warning
+dotnet_style_qualification_for_event = true:warning
+
+# Explicit types, no `var`, no target-typed `new()`
+csharp_style_var_for_built_in_types = false:warning
+csharp_style_var_when_type_is_apparent = false:warning
+csharp_style_var_elsewhere = false:warning
+csharp_style_implicit_object_creation_when_type_is_apparent = false:suggestion
+
+# `String` in declarations, `string.IsNullOrWhiteSpace(...)` for static calls
+dotnet_style_predefined_type_for_locals_parameters_members = false:suggestion
+dotnet_style_predefined_type_for_member_access = true:suggestion
+
+# Block-bodied methods and constructors; `=>` only for properties
+csharp_style_expression_bodied_methods = false:warning
+csharp_style_expression_bodied_constructors = false:warning
+csharp_style_expression_bodied_operators = false:warning
+csharp_style_expression_bodied_local_functions = false:warning
+csharp_style_expression_bodied_properties = when_on_single_line:none
+csharp_style_expression_bodied_accessors = when_on_single_line:none
+
+# Statements over expressions: no switch expressions, no `?? throw`
+csharp_style_prefer_switch_expression = false:suggestion
+csharp_style_throw_expression = false:suggestion
+csharp_style_prefer_primary_constructors = false:suggestion
+csharp_prefer_braces = true:warning
+
+# Private fields: _camelCase
+dotnet_naming_rule.private_fields_underscore.symbols = private_fields
+dotnet_naming_rule.private_fields_underscore.style = underscore_camel_case
+dotnet_naming_rule.private_fields_underscore.severity = warning
+dotnet_naming_symbols.private_fields.applicable_kinds = field
+dotnet_naming_symbols.private_fields.applicable_accessibilities = private
+dotnet_naming_style.underscore_camel_case.capitalization = camel_case
+dotnet_naming_style.underscore_camel_case.required_prefix = _
+
+# Rider / ReSharper formatter
+# Blank line after a statement that ends with `}` (if, while, foreach, using...).
+resharper_csharp_blank_lines_after_block_statements = 1
+resharper_csharp_keep_blank_lines_in_code = 1
+resharper_csharp_wrap_lines = false
+resharper_csharp_wrap_parameters_style = chop_if_long
+resharper_csharp_wrap_arguments_style = chop_if_long
+resharper_csharp_place_simple_initializer_on_single_line = true
+resharper_csharp_builtin_type_reference_style = clr_name
+resharper_csharp_builtin_type_reference_for_member_access_style = keyword
+resharper_csharp_instance_members_qualify_members = field, property, event, method
+# `if(`, `while(`... without a space (Rider's own spacing settings).
+resharper_csharp_space_before_if_parentheses = false
+resharper_csharp_space_before_while_parentheses = false
+resharper_csharp_space_before_for_parentheses = false
+resharper_csharp_space_before_foreach_parentheses = false
+resharper_csharp_space_before_switch_parentheses = false
+resharper_csharp_space_before_using_parentheses = false
+resharper_csharp_space_before_catch_parentheses = false
+resharper_csharp_space_before_lock_parentheses = false
+resharper_csharp_space_before_fixed_parentheses = false
+# Always `new Type(...)`, never target-typed `new(...)` ("Redundant type specification" hint).
+resharper_csharp_object_creation_when_type_evident = explicitly_typed
+resharper_csharp_object_creation_when_type_not_evident = explicitly_typed
+resharper_arrange_object_creation_when_type_evident_highlighting = none
+resharper_arrange_object_creation_when_type_not_evident_highlighting = none
