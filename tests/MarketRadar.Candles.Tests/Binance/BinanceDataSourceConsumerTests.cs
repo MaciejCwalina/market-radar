@@ -52,9 +52,9 @@ public class BinanceDataSourceConsumerTests
         this._kafkaConsumer.Consume().Returns(first, second, nextMinute);
         BinanceDataSourceConsumer consumer = this.CreateConsumer();
 
-        Queue<Trade?> trades = consumer.AggregateTradesFor(TimeSpan.FromMinutes(1));
+        Candle candle = consumer.AggregateTradesFor(TimeSpan.FromMinutes(1));
 
-        Assert.Contains(first, trades);
+        Assert.Contains(first, TradesOf(candle));
     }
 
     [Fact]
@@ -66,9 +66,9 @@ public class BinanceDataSourceConsumerTests
         this._kafkaConsumer.Consume().Returns(first, second, nextMinute);
         BinanceDataSourceConsumer consumer = this.CreateConsumer();
 
-        Queue<Trade?> trades = consumer.AggregateTradesFor(TimeSpan.FromMinutes(1));
+        Candle candle = consumer.AggregateTradesFor(TimeSpan.FromMinutes(1));
 
-        Assert.DoesNotContain(nextMinute, trades);
+        Assert.DoesNotContain(nextMinute, TradesOf(candle));
     }
 
     [Fact]
@@ -81,25 +81,9 @@ public class BinanceDataSourceConsumerTests
         this._kafkaConsumer.Consume().Returns(first, second, third, nextMinute);
         BinanceDataSourceConsumer consumer = this.CreateConsumer();
 
-        Queue<Trade?> trades = consumer.AggregateTradesFor(TimeSpan.FromMinutes(1));
+        Candle candle = consumer.AggregateTradesFor(TimeSpan.FromMinutes(1));
 
-        Assert.Equal(new Trade?[] { first, second, third }, trades.ToArray());
-    }
-
-    [Fact]
-    public void AggregateTradesFor_OneMinute_KeepsArrivalOrder()
-    {
-        Trade first = CreateTrade(1, MinuteStart + 100);
-        Trade second = CreateTrade(2, MinuteStart + 200);
-        Trade third = CreateTrade(3, MinuteStart + 300);
-        Trade nextMinute = CreateTrade(4, MinuteStart + OneMinute);
-        this._kafkaConsumer.Consume().Returns(first, second, third, nextMinute);
-        BinanceDataSourceConsumer consumer = this.CreateConsumer();
-
-        Queue<Trade?> trades = consumer.AggregateTradesFor(TimeSpan.FromMinutes(1));
-
-        Int64[] tradeIds = trades.Select(trade => trade!.TradeId).ToArray();
-        Assert.Equal(tradeIds.Order().ToArray(), tradeIds);
+        Assert.Equal(new Trade[] { first, second, third }, TradesOf(candle));
     }
 
     [Fact]
@@ -111,10 +95,9 @@ public class BinanceDataSourceConsumerTests
         this._kafkaConsumer.Consume().Returns(first, null, second, null, nextMinute);
         BinanceDataSourceConsumer consumer = this.CreateConsumer();
 
-        Queue<Trade?> trades = consumer.AggregateTradesFor(TimeSpan.FromMinutes(1));
+        Candle candle = consumer.AggregateTradesFor(TimeSpan.FromMinutes(1));
 
-        Assert.DoesNotContain(null, trades);
-        Assert.Contains(second, trades);
+        Assert.Equal(new Trade[] { first, second }, TradesOf(candle));
     }
 
     [Fact]
@@ -126,9 +109,49 @@ public class BinanceDataSourceConsumerTests
         this._kafkaConsumer.Consume().Returns(first, secondMinute, thirdMinute);
         BinanceDataSourceConsumer consumer = this.CreateConsumer();
 
-        Queue<Trade?> trades = consumer.AggregateTradesFor(TimeSpan.FromMinutes(2));
+        Candle candle = consumer.AggregateTradesFor(TimeSpan.FromMinutes(2));
 
-        Assert.Equal(new Trade?[] { first, secondMinute }, trades.ToArray());
+        Assert.Equal(new Trade[] { first, secondMinute }, TradesOf(candle));
+    }
+
+    [Fact]
+    public void AggregateTradesFor_SecondCall_StartsWithTradeThatEndedFirstMinute()
+    {
+        Trade first = CreateTrade(1, MinuteStart + 100);
+        Trade nextMinuteFirst = CreateTrade(2, MinuteStart + OneMinute + 100);
+        Trade nextMinuteSecond = CreateTrade(3, MinuteStart + OneMinute + 200);
+        Trade minuteAfter = CreateTrade(4, MinuteStart + (2 * OneMinute));
+        this._kafkaConsumer.Consume().Returns(first, nextMinuteFirst, nextMinuteSecond, minuteAfter);
+        BinanceDataSourceConsumer consumer = this.CreateConsumer();
+
+        consumer.AggregateTradesFor(TimeSpan.FromMinutes(1));
+        Candle secondCandle = consumer.AggregateTradesFor(TimeSpan.FromMinutes(1));
+
+        Assert.Equal(new Trade[] { nextMinuteFirst, nextMinuteSecond }, TradesOf(secondCandle));
+    }
+
+    [Fact]
+    public void AggregateTradesFor_ConsecutiveCalls_LoseNoTrades()
+    {
+        Trade[] trades =
+        [
+            CreateTrade(1, MinuteStart + 100),
+            CreateTrade(2, MinuteStart + 30_000),
+            CreateTrade(3, MinuteStart + OneMinute + 100),
+            CreateTrade(4, MinuteStart + (2 * OneMinute) + 100),
+            CreateTrade(5, MinuteStart + (2 * OneMinute) + 200),
+            CreateTrade(6, MinuteStart + (3 * OneMinute)),
+        ];
+        this._kafkaConsumer.Consume().Returns(trades[0], trades.Skip(1).ToArray());
+        BinanceDataSourceConsumer consumer = this.CreateConsumer();
+
+        List<Trade> collected = new List<Trade>();
+        for(Int32 call = 0; call < 3; call++)
+        {
+            collected.AddRange(TradesOf(consumer.AggregateTradesFor(TimeSpan.FromMinutes(1))));
+        }
+
+        Assert.Equal(trades.Take(5), collected);
     }
 
     [Fact]
@@ -144,6 +167,17 @@ public class BinanceDataSourceConsumerTests
     private BinanceDataSourceConsumer CreateConsumer()
     {
         return new BinanceDataSourceConsumer(NullLogger<BinanceDataSourceConsumer>.Instance, this._kafkaConsumer);
+    }
+
+    private static Trade[] TradesOf(Candle candle)
+    {
+        Trade[] trades = new Trade[candle.Count];
+        for(Int32 i = 0; i < candle.Count; i++)
+        {
+            trades[i] = candle[i];
+        }
+
+        return trades;
     }
 
     private static Trade CreateTrade(Int64 tradeId, Int64 tradeTime)
