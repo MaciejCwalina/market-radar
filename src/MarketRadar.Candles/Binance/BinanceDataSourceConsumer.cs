@@ -7,6 +7,7 @@ class BinanceDataSourceConsumer : IDataSourceConsumer<Trade>, IDisposable
 {
     private ILogger<BinanceDataSourceConsumer> _logger;
     private readonly IKafkaConsumer<String, Trade> _consumer;
+    private Trade? _nextTrade = null;
     public BinanceDataSourceConsumer(ILogger<BinanceDataSourceConsumer> logger, IKafkaConsumer<String, Trade> consumer)
     {
         this._consumer = consumer;
@@ -19,16 +20,16 @@ class BinanceDataSourceConsumer : IDataSourceConsumer<Trade>, IDisposable
         return this._consumer.Consume();
     }
 
-    public Queue<Trade?> AggregateTradesFor(TimeSpan time)
+    public Candle AggregateTradesFor(TimeSpan time)
     {
-        Queue<Trade?> trades = new Queue<Trade?>();
-        Trade? trade = this.Consume();
+        Candle candles = new Candle();
+        Trade? trade = this._nextTrade is null ? this.Consume() : this._nextTrade;
         if (trade is null)
         {
             throw new NullReferenceException();
         }
 
-        trades.Enqueue(trade);
+        candles.Enqueue(trade);
         Int64 currentTimeMin = trade!.TradeTime / 60_000;
         Int64 nextTimeMin = currentTimeMin + time.Minutes;
 
@@ -46,11 +47,14 @@ class BinanceDataSourceConsumer : IDataSourceConsumer<Trade>, IDisposable
             //in fact we check whether trade-1 is less than nextTimeMin
             if(currentTimeMin < nextTimeMin)
             {
-                trades.Enqueue(currentTrade);
+                candles.Enqueue(currentTrade);
+                continue;
             }
+
+            this._nextTrade = currentTrade;
         }
 
-        return trades;
+        return candles;
     }
 
     public void Dispose()
